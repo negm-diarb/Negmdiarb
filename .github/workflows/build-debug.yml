@@ -1,99 +1,49 @@
-import 'package:flutter/material.dart';
+name: Build Negm Diarb Debug APK
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const NegmDerbApp());
-}
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-debug.yml"
+      - "pubspec.yaml"
+      - "lib/**"
+      - "android/**"
+  workflow_dispatch:
 
-class NegmDerbApp extends StatelessWidget {
-  const NegmDerbApp({super.key});
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'نجم ديرب',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: Colors.teal,
-        useMaterial3: true,
-      ),
-      home: const BusinessesHomePreviewScreen(),
-    );
-  }
-}
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-class BusinessesHomePreviewScreen extends StatefulWidget {
-  const BusinessesHomePreviewScreen({super.key});
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: "stable"
 
-  @override
-  State<BusinessesHomePreviewScreen> createState() =>
-      _BusinessesHomePreviewScreenState();
-}
+      - name: Ensure Android project files
+        run: |
+          if [ ! -f "android/app/build.gradle" ] && [ ! -f "android/app/build.gradle.kts" ]; then
+            flutter create --org com.negmdiarb --project-name negm_diarb --platforms android .
+          fi
 
-class _BusinessesHomePreviewScreenState
-    extends State<BusinessesHomePreviewScreen> {
-  String selectedCategory = 'all';
-  String searchQuery = '';
+      - name: Install dependencies
+        run: flutter pub get
 
-  final Map<String, String> categories = const {
-    'all': 'الكل',
-    'shop': 'محلات',
-    'restaurant': 'مطاعم',
-    'pharmacy': 'صيدليات',
-    'clinic': 'عيادات',
-    'workshop': 'ورش',
-  };
+      - name: Build Debug APK
+        run: flutter build apk --debug
 
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('نجم ديرب')),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: TextField(
-                decoration: const InputDecoration(
-                  hintText: 'ابحث عن محل، مطعم، صيدلية، عيادة، أو ورشة...',
-                  prefixIcon: Icon(Icons.search),
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (value) => setState(() => searchQuery = value.trim()),
-              ),
-            ),
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: categories.entries.map((entry) {
-                  final active = selectedCategory == entry.key;
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: ChoiceChip(
-                      label: Text(entry.value),
-                      selected: active,
-                      onSelected: (_) =>
-                          setState(() => selectedCategory = entry.key),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            const Expanded(
-              child: Center(
-                child: Text(
-                  'الواجهة شغالة ✅\nالخطوة الجاية: ربط Firebase ورفع البيانات.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, height: 1.6),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: negm-diarb-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
