@@ -35,6 +35,37 @@ jobs:
           rm -rf android
           flutter create --org com.negmdiarb --project-name negm_derb --platforms android .
 
+      - name: Enforce Android SDK compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle_kts = Path("android/app/build.gradle.kts")
+          gradle_groovy = Path("android/app/build.gradle")
+
+          if gradle_kts.exists():
+              text = gradle_kts.read_text(encoding="utf-8")
+              text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+              text = text.replace("minSdkVersion(flutter.minSdkVersion)", "minSdkVersion(23)")
+              gradle_kts.write_text(text, encoding="utf-8")
+
+          if gradle_groovy.exists():
+              text = gradle_groovy.read_text(encoding="utf-8")
+              text = text.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
+              gradle_groovy.write_text(text, encoding="utf-8")
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest.exists():
+              m = manifest.read_text(encoding="utf-8")
+              if "android.permission.INTERNET" not in m:
+                  m = m.replace(
+                      "<application",
+                      '<uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+                      1,
+                  )
+                  manifest.write_text(m, encoding="utf-8")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
