@@ -51,12 +51,15 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
     required String eventType,
     required Uri uri,
   }) async {
-    await FirebaseFirestore.instance.collection('leads_events').add({
-      'business_id': businessId,
-      'event_type': eventType,
-      'source_screen': 'home_list',
-      'created_at': FieldValue.serverTimestamp(),
-    });
+    try {
+      await FirebaseFirestore.instance.collection('leads_events').add({
+        'business_id': businessId,
+        'event_type': eventType,
+        'source_screen': 'home_list',
+        'created_at': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {}
+
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -77,6 +80,9 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final Stream<QuerySnapshot>> businessesStream =
+        FirebaseFirestore.instance.collection('businesses').snapshots();
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -115,7 +121,7 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
             const SizedBox(height: 8),
             Expanded(
               child: StreamBuilder<QuerySnapshot>>(
-                stream: FirebaseFirestore.instance.collection('businesses').snapshots(),
+                stream: businessesStream,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
@@ -124,30 +130,33 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
                     return const Center(child: Text('تعذر تحميل البيانات'));
                   }
 
-                  final docs = (snapshot.data?.docs ?? []).where((doc) {
+                  final allDocs = snapshot.data?.docs ?? const [];
+                  final filteredDocs = allDocs.where((doc) {
                     final data = doc.data();
                     final name = (data['name'] ?? '').toString();
                     final cat = (data['category'] ?? 'shop').toString();
-                    final matchesCategory = selectedCategory == 'all' || cat == selectedCategory;
-                    final matchesSearch = searchQuery.isEmpty || name.contains(searchQuery);
+                    final matchesCategory =
+                        selectedCategory == 'all' || cat == selectedCategory;
+                    final matchesSearch =
+                        searchQuery.isEmpty || name.contains(searchQuery);
                     return matchesCategory && matchesSearch;
                   }).toList();
 
-                  docs.sort((a, b) {
+                  filteredDocs.sort((a, b) {
                     final aActive = _isSubscriptionActive(a.data()) ? 1 : 0;
                     final bActive = _isSubscriptionActive(b.data()) ? 1 : 0;
                     return bActive.compareTo(aActive);
                   });
 
-                  if (docs.isEmpty) {
+                  if (filteredDocs.isEmpty) {
                     return const Center(child: Text('لا توجد أنشطة مطابقة حالياً'));
                   }
 
                   return ListView.builder(
                     padding: const EdgeInsets.all(12),
-                    itemCount: docs.length,
+                    itemCount: filteredDocs.length,
                     itemBuilder: (context, index) {
-                      final doc = docs[index];
+                      final doc = filteredDocs[index];
                       final data = doc.data();
                       final name = (data['name'] ?? 'بدون اسم').toString();
                       final phone = (data['phone'] ?? '').toString();
@@ -160,7 +169,11 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           title: Text(name),
-                          subtitle: Text(activeSub ? 'اشتراك / فترة مجانية سارية' : 'بانتظار تجديد الاشتراك'),
+                          subtitle: Text(
+                            activeSub
+                                ? 'اشتراك / فترة مجانية سارية'
+                                : 'بانتظار تجديد الاشتراك',
+                          ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -177,7 +190,8 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
                                 IconButton(
                                   icon: const Icon(Icons.chat),
                                   onPressed: () {
-                                    final clean = whatsapp.replaceAll(RegExp(r'[^0-9]'), '');
+                                    final clean =
+                                        whatsapp.replaceAll(RegExp(r'[^0-9]'), '');
                                     _trackAndLaunch(
                                       businessId: doc.id,
                                       eventType: 'whatsapp',
@@ -191,7 +205,9 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
                                   onPressed: () => _trackAndLaunch(
                                     businessId: doc.id,
                                     eventType: 'map',
-                                    uri: Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng'),
+                                    uri: Uri.parse(
+                                      'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+                                    ),
                                   ),
                                 ),
                             ],
