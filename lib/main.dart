@@ -46,6 +46,15 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
     'workshop': 'ورش',
   };
 
+  Map<String, dynamic> _docMap(QueryDocumentSnapshot doc) {
+    final raw = doc.data();
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is Map) {
+      return raw.map((k, v) => MapEntry(k.toString(), v));
+    }
+    return <String, dynamic>{};
+  }
+
   Future<void> _trackAndLaunch({
     required String businessId,
     required String eventType,
@@ -80,7 +89,7 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Stream<QuerySnapshot>> businessesStream =
+    final Stream<QuerySnapshot> businessesStream =
         FirebaseFirestore.instance.collection('businesses').snapshots();
 
     return Directionality(
@@ -120,7 +129,7 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: StreamBuilder<QuerySnapshot>>(
+              child: StreamBuilder<QuerySnapshot>(
                 stream: businessesStream,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -130,9 +139,9 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
                     return const Center(child: Text('تعذر تحميل البيانات'));
                   }
 
-                  final allDocs = snapshot.data?.docs ?? const [];
+                  final allDocs = snapshot.data?.docs ?? const <QueryDocumentSnapshot>[];
                   final filteredDocs = allDocs.where((doc) {
-                    final data = doc.data();
+                    final data = _docMap(doc);
                     final name = (data['name'] ?? '').toString();
                     final cat = (data['category'] ?? 'shop').toString();
                     final matchesCategory =
@@ -143,8 +152,8 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
                   }).toList();
 
                   filteredDocs.sort((a, b) {
-                    final aActive = _isSubscriptionActive(a.data()) ? 1 : 0;
-                    final bActive = _isSubscriptionActive(b.data()) ? 1 : 0;
+                    final aActive = _isSubscriptionActive(_docMap(a)) ? 1 : 0;
+                    final bActive = _isSubscriptionActive(_docMap(b)) ? 1 : 0;
                     return bActive.compareTo(aActive);
                   });
 
@@ -157,7 +166,7 @@ class _BusinessesHomeScreenState extends State<BusinessesHomeScreen> {
                     itemCount: filteredDocs.length,
                     itemBuilder: (context, index) {
                       final doc = filteredDocs[index];
-                      final data = doc.data();
+                      final data = _docMap(doc);
                       final name = (data['name'] ?? 'بدون اسم').toString();
                       final phone = (data['phone'] ?? '').toString();
                       final whatsapp = (data['whatsapp'] ?? phone).toString();
