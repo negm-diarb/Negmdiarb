@@ -32,7 +32,7 @@ jobs:
       - name: Ensure Android project files
         run: |
           if [ ! -f "android/app/build.gradle" ] && [ ! -f "android/app/build.gradle.kts" ]; then
-            flutter create --org com.negmderb --project-name negm_derb --platforms android .
+            flutter create --org com.negmdiarb --project-name negm_derb --platforms android .
           fi
 
       - name: Install dependencies
@@ -44,5 +44,5 @@ jobs:
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: negm-derb-debug-apk
+          name: negm-diarb-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
