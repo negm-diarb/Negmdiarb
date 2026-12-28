@@ -29,11 +29,20 @@ jobs:
           flutter-version: "3.24.5"
           channel: "stable"
 
-      - name: Check project structure
+      - name: Ensure Android project files
         run: |
-          if [ -f "pubspec.yaml" ]; then
-            flutter pub get
-            flutter build apk --debug
-          else
-            echo "Flutter project files not added yet; workflow syntax verified."
+          if [ ! -f "android/app/build.gradle" ] && [ ! -f "android/app/build.gradle.kts" ]; then
+            flutter create --org com.negmderb --project-name negm_derb --platforms android .
           fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Debug APK
+        run: flutter build apk --debug
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: negm-derb-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
