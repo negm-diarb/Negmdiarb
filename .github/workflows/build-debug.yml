@@ -30,11 +30,10 @@ jobs:
           flutter-version: "3.24.5"
           channel: "stable"
 
-      - name: Ensure Android project files
+      - name: Recreate clean Android project
         run: |
-          if [ ! -f "android/app/build.gradle" ] && [ ! -f "android/app/build.gradle.kts" ]; then
-            flutter create --org com.negmdiarb --project-name negm_diarb --platforms android .
-          fi
+          rm -rf android
+          flutter create --org com.negmdiarb --project-name negm_derb --platforms android .
 
       - name: Install dependencies
         run: flutter pub get
